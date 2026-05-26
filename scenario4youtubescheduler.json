@@ -1,0 +1,112 @@
+{
+  "name": "🌿 EWB — 4. YouTube Auto-Scheduler (Drive → YouTube)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-drive:TriggerNewFiles",
+      "version": 3,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_GOOGLE_CONNECTION_ID",
+        "includeTeamDrives": false,
+        "watchFolderType": "specific",
+        "folderId": "REPLACE_WITH_YOUR_GOOGLE_DRIVE_FOLDER_ID"
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0 },
+        "notes": "Create a Google Drive folder called 'EWB YouTube Uploads'. Drop finished video files here to trigger upload. Name your video file to match the Notion entry title exactly."
+      }
+    },
+    {
+      "id": 2,
+      "module": "notion2:ActionSearchDatabaseItems",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3"
+      },
+      "mapper": {
+        "filterType": "property",
+        "filterProperty": "Name",
+        "filterCondition": "contains",
+        "filterValue": "{{replace(1.name, \".mp4\", \"\")}}{{replace(1.name, \".mov\", \"\")}}"
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0 },
+        "notes": "Searches your Notion Content Calendar for an entry whose title matches the uploaded video filename (minus the extension)."
+      }
+    },
+    {
+      "id": 3,
+      "module": "google-drive:ActionDownloadFile",
+      "version": 3,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_GOOGLE_CONNECTION_ID"
+      },
+      "mapper": {
+        "fileId": "{{1.id}}"
+      },
+      "metadata": {
+        "designer": { "x": 600, "y": 0 }
+      }
+    },
+    {
+      "id": 4,
+      "module": "youtube:ActionUploadVideo",
+      "version": 3,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_YOUTUBE_CONNECTION_ID"
+      },
+      "mapper": {
+        "file": "{{3.data}}",
+        "title": "{{2.results[].properties.Name}}",
+        "description": "{{2.results[].properties.Caption}}\n\n📌 Save this video for later!\n👉 Visit: https://theempoweredwomanblog.com\n\n{{2.results[].properties.Tags to use}}",
+        "tags": "{{split(2.results[].properties.Tags to use, \" \")}}",
+        "categoryId": "22",
+        "privacyStatus": "private",
+        "selfDeclaredMadeForKids": false,
+        "notifySubscribers": true
+      },
+      "metadata": {
+        "designer": { "x": 900, "y": 0 },
+        "notes": "Video is uploaded as PRIVATE first so you can review the thumbnail and details before publishing. Change privacyStatus to 'public' if you want it to go live immediately."
+      }
+    },
+    {
+      "id": 5,
+      "module": "notion2:ActionUpdateDatabaseItem",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+        "pageId": "{{2.results[].id}}"
+      },
+      "mapper": {
+        "propertyValues": [
+          { "key": "Status", "value": "Ready to publish" },
+          { "key": "userDefined:URL", "value": "https://youtube.com/watch?v={{4.id}}" }
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 1200, "y": 0 }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": { "orphans": [] },
+    "notes": "WORKFLOW: Film video → Edit → Name file to match Notion entry title → Drop into Google Drive folder 'EWB YouTube Uploads' → Make.com auto-uploads to YouTube as PRIVATE → YouTube URL saved to Notion → You review on YouTube → Click Publish when ready."
+  }
+}

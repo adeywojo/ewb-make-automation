@@ -1,0 +1,202 @@
+{
+  "name": "🌿 EWB — 3. Social Publisher (Instagram + Facebook Auto-Post)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "notion2:TriggerWatchDatabaseItems",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+        "watchType": "updated"
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0 },
+        "notes": "Watches for records updated in Content Calendar. Triggers when you change Status to 'Ready to Publish'."
+      }
+    },
+    {
+      "id": 2,
+      "module": "flow:FilterByCondition",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "condition": [
+          [
+            {
+              "a": "{{1.properties.Status}}",
+              "o": "text:equal",
+              "b": "Ready to publish"
+            }
+          ]
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0 },
+        "restore": { "operator": "AND" }
+      }
+    },
+    {
+      "id": 3,
+      "module": "flow:Router",
+      "version": 1,
+      "parameters": {},
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 600, "y": 0 }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "flow:FilterByCondition",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "condition": [
+                  [
+                    {
+                      "a": "{{1.properties.Name}}",
+                      "o": "text:contain",
+                      "b": "Instagram"
+                    }
+                  ]
+                ]
+              },
+              "metadata": {
+                "designer": { "x": 900, "y": -200 },
+                "restore": { "operator": "AND" }
+              }
+            },
+            {
+              "id": 5,
+              "module": "instagram:CreateMediaContainer",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_INSTAGRAM_CONNECTION_ID"
+              },
+              "mapper": {
+                "imageUrl": "{{1.properties.userDefined:URL}}",
+                "caption": "{{1.properties.Caption}}",
+                "mediaType": "IMAGE"
+              },
+              "metadata": {
+                "designer": { "x": 1200, "y": -200 },
+                "notes": "NOTE: For image posts. For Reels/Carousels see the notes in the README."
+              }
+            },
+            {
+              "id": 6,
+              "module": "instagram:PublishMedia",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_INSTAGRAM_CONNECTION_ID"
+              },
+              "mapper": {
+                "containerId": "{{5.id}}"
+              },
+              "metadata": {
+                "designer": { "x": 1500, "y": -200 }
+              }
+            },
+            {
+              "id": 7,
+              "module": "notion2:ActionUpdateDatabaseItem",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+                "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+                "pageId": "{{1.id}}"
+              },
+              "mapper": {
+                "propertyValues": [
+                  { "key": "Status", "value": "Published" }
+                ]
+              },
+              "metadata": {
+                "designer": { "x": 1800, "y": -200 }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "flow:FilterByCondition",
+              "version": 1,
+              "parameters": {},
+              "mapper": {
+                "condition": [
+                  [
+                    {
+                      "a": "{{1.properties.Name}}",
+                      "o": "text:contain",
+                      "b": "Facebook"
+                    }
+                  ]
+                ]
+              },
+              "metadata": {
+                "designer": { "x": 900, "y": 0 },
+                "restore": { "operator": "AND" }
+              }
+            },
+            {
+              "id": 9,
+              "module": "facebook-pages:CreatePost",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_FACEBOOK_CONNECTION_ID",
+                "pageId": "REPLACE_WITH_YOUR_FACEBOOK_PAGE_ID"
+              },
+              "mapper": {
+                "message": "{{1.properties.Caption}}"
+              },
+              "metadata": {
+                "designer": { "x": 1200, "y": 0 }
+              }
+            },
+            {
+              "id": 10,
+              "module": "notion2:ActionUpdateDatabaseItem",
+              "version": 2,
+              "parameters": {
+                "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+                "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+                "pageId": "{{1.id}}"
+              },
+              "mapper": {
+                "propertyValues": [
+                  { "key": "Status", "value": "Published" }
+                ]
+              },
+              "metadata": {
+                "designer": { "x": 1500, "y": 0 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": { "orphans": [] },
+    "notes": "SETUP REQUIRED: 1) Connect Instagram Business account via Meta Graph API. 2) Connect Facebook Pages. 3) Replace all REPLACE_WITH_ placeholders with your actual connection IDs. 4) For image posts: upload your Canva design to a public URL (Canva 'Share > Public link') and paste that URL into the Notion record's URL field before changing status to Ready to Publish."
+  }
+}

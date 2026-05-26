@@ -1,0 +1,119 @@
+{
+  "name": "🌿 EWB — 1. Weekly Content Brain (Monday 7am)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "clock:Sleep",
+      "version": 1,
+      "parameters": {
+        "interval": 604800,
+        "pattern": "advanced",
+        "dayOfWeek": [1],
+        "timeOfDay": "07:00"
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0 },
+        "restore": {}
+      }
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDecompression": true
+      },
+      "mapper": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "serializeUrl": false,
+        "method": "post",
+        "headers": [
+          { "name": "x-api-key", "value": "REPLACE_WITH_YOUR_ANTHROPIC_API_KEY" },
+          { "name": "anthropic-version", "value": "2023-06-01" },
+          { "name": "content-type", "value": "application/json" }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "parseResponse": true,
+        "contentType": "application/json",
+        "data": "{\"model\":\"claude-opus-4-7\",\"max_tokens\":4096,\"messages\":[{\"role\":\"user\",\"content\":\"You are a content strategist for 'The Empowered Woman Blog — Helping Women Thrive'. Brand voice: warm, nurturing, faith-based. Pillars: Motherhood, Self-Care, Home, Money & Growth, Faith. Audience: Christian women of all ages.\\n\\nGenerate exactly 14 content ideas for next week. For each idea return:\\n- platform: one of [YouTube, YouTube Short, Instagram Post, Instagram Carousel, Reel\\/TikTok, Facebook Post, Blog+Email, Cross-Platform]\\n- content_type: one of [Video, Post, Stories]\\n- title: compelling SEO-optimised title\\n- concept: one-line angle description\\n- pillar: one of [Motherhood, Self-Care, Home, Money & Growth, Faith]\\n- thumbnail_text: 3-5 bold words for the thumbnail overlay\\n- caption: full ready-to-post social caption with emojis and hashtags\\n- hashtags: 12 relevant hashtags as a string\\n- priority: one of [High, Medium, Low]\\n- publish_date: ISO date string for the correct day next week (Monday=YouTube+Blog, Tuesday=Short+Instagram, Wednesday=Reel+Facebook, Thursday=Short+Carousel, Friday=Reel+Blog, Saturday=Instagram Quote, Sunday=Cross-Platform)\\n\\nDistribution: 1 YouTube (Mon), 1 Blog+Email (Mon), 1 YouTube Short (Tue), 1 Instagram Post (Tue), 1 Reel\\/TikTok (Wed), 1 Facebook Post (Wed), 1 YouTube Short (Thu), 1 Instagram Carousel (Thu), 1 Reel\\/TikTok (Fri), 1 Blog Post (Fri), 1 Instagram Quote (Sat), 1 Pinterest Pin (Sat - mark as SKIP_PINTEREST), 1 Cross-Platform (Sun), 1 Pinterest Pin (Sun - mark as SKIP_PINTEREST).\\n\\nReturn ONLY a valid JSON array. No markdown, no explanation, just the JSON array.\"}]}"
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0 },
+        "restore": {
+          "expect": {
+            "method": { "label": "POST" },
+            "bodyType": { "label": "Raw" },
+            "contentType": { "label": "JSON (application/json)" }
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": { "type": "" },
+      "mapper": {
+        "json": "{{2.data.content[].text}}"
+      },
+      "metadata": {
+        "designer": { "x": 600, "y": 0 }
+      }
+    },
+    {
+      "id": 4,
+      "module": "flow:Iterator",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{3.array}}"
+      },
+      "metadata": {
+        "designer": { "x": 900, "y": 0 }
+      }
+    },
+    {
+      "id": 5,
+      "module": "notion2:ActionCreateDatabaseItem",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3"
+      },
+      "mapper": {
+        "title": "{{4.value.platform}} — {{4.value.title}}",
+        "propertyValues": [
+          { "key": "Content Type", "value": "{{4.value.content_type}}" },
+          { "key": "Status", "value": "Idea" },
+          { "key": "Priority", "value": "{{4.value.priority}}" },
+          { "key": "Caption", "value": "{{4.value.caption}}" },
+          { "key": "Tags to use", "value": "{{4.value.hashtags}}" },
+          { "key": "Notes", "value": "Concept: {{4.value.concept}}\nThumbnail Text: {{4.value.thumbnail_text}}\nPillar: {{4.value.pillar}}" },
+          { "key": "Publication Date", "value": "{{4.value.publish_date}}" }
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 1200, "y": 0 }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": { "orphans": [] }
+  }
+}

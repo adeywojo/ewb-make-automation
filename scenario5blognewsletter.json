@@ -1,0 +1,195 @@
+{
+  "name": "🌿 EWB — 5. Blog Post + Email Newsletter Auto-Publisher",
+  "flow": [
+    {
+      "id": 1,
+      "module": "notion2:TriggerWatchDatabaseItems",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+        "watchType": "updated"
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0 }
+      }
+    },
+    {
+      "id": 2,
+      "module": "flow:FilterByCondition",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "condition": [
+          [
+            {
+              "a": "{{1.properties.Status}}",
+              "o": "text:equal",
+              "b": "Ready to publish"
+            },
+            {
+              "a": "{{1.properties.Name}}",
+              "o": "text:contain",
+              "b": "Blog"
+            }
+          ]
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0 },
+        "restore": { "operator": "AND" }
+      }
+    },
+    {
+      "id": 3,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDecompression": true
+      },
+      "mapper": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "serializeUrl": false,
+        "method": "post",
+        "headers": [
+          { "name": "x-api-key", "value": "REPLACE_WITH_YOUR_ANTHROPIC_API_KEY" },
+          { "name": "anthropic-version", "value": "2023-06-01" },
+          { "name": "content-type", "value": "application/json" }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "parseResponse": true,
+        "contentType": "application/json",
+        "data": "{\"model\":\"claude-opus-4-7\",\"max_tokens\":8192,\"messages\":[{\"role\":\"user\",\"content\":\"You are writing for 'The Empowered Woman Blog — Helping Women Thrive'. Brand voice: warm, nurturing, faith-based. Audience: Christian women of all ages covering Motherhood, Self-Care, Home, Money & Growth, Faith.\\n\\nWrite a complete, publish-ready blog post for:\\nTitle: {{1.properties.Name}}\\nOutline\\/Notes: {{1.properties.Notes}}\\n\\nRequirements:\\n- 800-1200 words\\n- SEO-optimised with the main keyword in H1, first paragraph, and naturally throughout\\n- Warm, faith-infused, conversational tone\\n- Include: intro paragraph, 3-5 H2 sections with body content, scripture reference where natural, closing paragraph with CTA\\n- End CTA: invite reader to save the post, share it, and subscribe to the newsletter\\n- Format in clean HTML ready for WordPress (use <h2>, <p>, <strong>, <em> tags)\\n\\nAlso return ONLY valid JSON with these keys (no markdown wrapper):\\n{\\n  \\\"html_content\\\": \\\"the full blog post in HTML\\\",\\n  \\\"seo_title\\\": \\\"SEO page title under 60 chars\\\",\\n  \\\"meta_description\\\": \\\"meta description under 160 chars\\\",\\n  \\\"excerpt\\\": \\\"2-sentence email preview teaser\\\",\\n  \\\"email_subject_1\\\": \\\"email subject line option 1\\\",\\n  \\\"email_subject_2\\\": \\\"email subject line option 2\\\",\\n  \\\"wordpress_tags\\\": \\\"comma-separated tags\\\",\\n  \\\"wordpress_category\\\": \\\"one of: Motherhood, Self-Care, Home, Money & Growth, Faith\\\"\\n}\"}]}"
+      },
+      "metadata": {
+        "designer": { "x": 600, "y": 0 }
+      }
+    },
+    {
+      "id": 4,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": { "type": "" },
+      "mapper": {
+        "json": "{{3.data.content[].text}}"
+      },
+      "metadata": {
+        "designer": { "x": 900, "y": 0 }
+      }
+    },
+    {
+      "id": 5,
+      "module": "wordpress:ActionCreatePost",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_WORDPRESS_CONNECTION_ID"
+      },
+      "mapper": {
+        "title": "{{4.seo_title}}",
+        "content": "{{4.html_content}}",
+        "status": "publish",
+        "excerpt": "{{4.excerpt}}",
+        "tags": "{{4.wordpress_tags}}",
+        "categories": "{{4.wordpress_category}}"
+      },
+      "metadata": {
+        "designer": { "x": 1200, "y": 0 }
+      }
+    },
+    {
+      "id": 6,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDecompression": true
+      },
+      "mapper": {
+        "url": "https://connect.mailerlite.com/api/campaigns",
+        "serializeUrl": false,
+        "method": "post",
+        "headers": [
+          { "name": "Authorization", "value": "Bearer REPLACE_WITH_YOUR_MAILERLITE_API_KEY" },
+          { "name": "Content-Type", "value": "application/json" },
+          { "name": "Accept", "value": "application/json" }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "parseResponse": true,
+        "contentType": "application/json",
+        "data": "{\"name\":\"{{1.properties.Name}} - {{formatDate(now, 'YYYY-MM-DD')}}\",\"language_id\":1,\"type\":\"regular\",\"emails\":[{\"subject\":\"{{4.email_subject_1}}\",\"from_name\":\"The Empowered Woman Blog\",\"from\":\"REPLACE_WITH_YOUR_EMAIL@theempoweredwomanblog.com\",\"content\":\"<h2>{{4.seo_title}}</h2><p>{{4.excerpt}}</p><p><a href='{{5.link}}' style='background:#45715c;color:#f9fefc;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:bold;'>Read the Full Post →</a></p>\"}],\"groups\":[\"REPLACE_WITH_YOUR_MAILERLITE_GROUP_ID\"]}"
+      },
+      "metadata": {
+        "designer": { "x": 1500, "y": 0 },
+        "notes": "Creates the Mailerlite campaign draft. After this step, add a 'Schedule Campaign' module or send immediately."
+      }
+    },
+    {
+      "id": 7,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDecompression": true
+      },
+      "mapper": {
+        "url": "https://connect.mailerlite.com/api/campaigns/{{6.data.data.id}}/schedule",
+        "serializeUrl": false,
+        "method": "post",
+        "headers": [
+          { "name": "Authorization", "value": "Bearer REPLACE_WITH_YOUR_MAILERLITE_API_KEY" },
+          { "name": "Content-Type", "value": "application/json" },
+          { "name": "Accept", "value": "application/json" }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "parseResponse": true,
+        "contentType": "application/json",
+        "data": "{\"delivery\":\"instant\"}"
+      },
+      "metadata": {
+        "designer": { "x": 1800, "y": 0 },
+        "notes": "Sends the newsletter immediately after the blog post is published. Change 'delivery' to 'scheduled' and add a 'schedule' date if you want to delay it."
+      }
+    },
+    {
+      "id": 8,
+      "module": "notion2:ActionUpdateDatabaseItem",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+        "pageId": "{{1.id}}"
+      },
+      "mapper": {
+        "propertyValues": [
+          { "key": "Status", "value": "Published" },
+          { "key": "userDefined:URL", "value": "{{5.link}}" }
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 2100, "y": 0 }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": { "orphans": [] },
+    "notes": "WORKFLOW: Notion entry Status → 'Ready to Publish' + title contains 'Blog' → Claude writes full SEO blog post → WordPress publishes it → Mailerlite sends newsletter to your list → Notion updated to 'Published' with the live URL."
+  }
+}

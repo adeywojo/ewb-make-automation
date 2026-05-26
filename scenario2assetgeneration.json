@@ -1,0 +1,118 @@
+{
+  "name": "🌿 EWB — 2. Asset Generation Engine (Idea → Full Package)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "notion2:TriggerNewDatabaseItem",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+        "watchType": "new"
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": 0, "y": 0 },
+        "restore": {},
+        "notes": "Watches for new records added to the Content Calendar. Triggers when Scenario 1 creates entries."
+      }
+    },
+    {
+      "id": 2,
+      "module": "flow:FilterByCondition",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "condition": [
+          [
+            {
+              "a": "{{1.properties.Status}}",
+              "o": "text:equal",
+              "b": "Idea"
+            }
+          ]
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 300, "y": 0 },
+        "restore": { "operator": "AND" }
+      }
+    },
+    {
+      "id": 3,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDecompression": true
+      },
+      "mapper": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "serializeUrl": false,
+        "method": "post",
+        "headers": [
+          { "name": "x-api-key", "value": "REPLACE_WITH_YOUR_ANTHROPIC_API_KEY" },
+          { "name": "anthropic-version", "value": "2023-06-01" },
+          { "name": "content-type", "value": "application/json" }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "parseResponse": true,
+        "contentType": "application/json",
+        "data": "{\"model\":\"claude-opus-4-7\",\"max_tokens\":4096,\"messages\":[{\"role\":\"user\",\"content\":\"You are a content creator for 'The Empowered Woman Blog — Helping Women Thrive'. Brand: warm, nurturing, faith-based. Pillars: Motherhood, Self-Care, Home, Money & Growth, Faith. Audience: Christian women of all ages.\\n\\nCreate a COMPLETE content package for this piece:\\nTitle: {{1.properties.Name}}\\nPlatform notes: {{1.properties.Notes}}\\nPriority: {{1.properties.Priority}}\\n\\nReturn ONLY valid JSON (no markdown) with these exact keys:\\n{\\n  \\\"caption\\\": \\\"full platform-optimised caption with emojis and CTA\\\",\\n  \\\"hashtags\\\": \\\"15 relevant hashtags as single string\\\",\\n  \\\"script\\\": \\\"full video script with HOOK (first 3 seconds), BODY (main content), CTA (last 5 seconds) — or blog outline if not a video\\\",\\n  \\\"thumbnail_text\\\": \\\"3-5 bold words for thumbnail\\\",\\n  \\\"email_subject_lines\\\": [\\\"Option 1\\\", \\\"Option 2\\\", \\\"Option 3\\\"],\\n  \\\"blog_meta_description\\\": \\\"160-char SEO meta description\\\",\\n  \\\"production_notes\\\": \\\"brief filming or design notes\\\",\\n  \\\"cta\\\": \\\"the specific call-to-action to use at end of content\\\"\\n}\"}]}"
+      },
+      "metadata": {
+        "designer": { "x": 600, "y": 0 }
+      }
+    },
+    {
+      "id": 4,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": { "type": "" },
+      "mapper": {
+        "json": "{{3.data.content[].text}}"
+      },
+      "metadata": {
+        "designer": { "x": 900, "y": 0 }
+      }
+    },
+    {
+      "id": 5,
+      "module": "notion2:ActionUpdateDatabaseItem",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "REPLACE_WITH_YOUR_NOTION_CONNECTION_ID",
+        "databaseId": "2c7aa883-be58-81d3-85f1-000bfba8bde3",
+        "pageId": "{{1.id}}"
+      },
+      "mapper": {
+        "propertyValues": [
+          { "key": "Caption", "value": "{{4.caption}}" },
+          { "key": "Tags to use", "value": "{{4.hashtags}}" },
+          { "key": "Notes", "value": "SCRIPT:\n{{4.script}}\n\n---\nTHUMBNAIL TEXT: {{4.thumbnail_text}}\nCTA: {{4.cta}}\nEMAIL SUBJECTS: {{4.email_subject_lines}}\nMETA DESC: {{4.blog_meta_description}}\nPRODUCTION NOTES: {{4.production_notes}}" },
+          { "key": "Status", "value": "Developing Idea" }
+        ]
+      },
+      "metadata": {
+        "designer": { "x": 1200, "y": 0 }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": { "orphans": [] }
+  }
+}
